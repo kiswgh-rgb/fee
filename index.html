@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
 <link href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap" rel="stylesheet">
-<title>Fee v10.48</title>
+<title>Fee v10.49</title>
 <style>
   :root {
     --bg-primary: #FFFFFF;
@@ -635,8 +635,8 @@
   'use strict';
 
   const STORAGE_PREFIX = 'fee_v10_';
-  const CONFIG_VERSION = 'v10.48';
-  const APP_VERSION = 'v10.48';
+  const CONFIG_VERSION = 'v10.49';
+  const APP_VERSION = 'v10.49';
   const START_DATE = new Date(2026, 4, 10);
   START_DATE.setHours(0,0,0,0);
   const EPSILON = 0.001;
@@ -1379,12 +1379,12 @@
     density_map: { '1':'하', '2':'중', '3':'상' },
     // 속도계 구간 (HQ plans/semu_master.json stages[1차].milestones 에서 옮긴 원장 파생 상수 — 손편집 ❌ · semu_cascade.py --재생성 이 다시 쓴다)
     // 속도계는 end(구간 경계)만 쓴다 · cum 은 옛 누적 목표(참고) · weekly_cap/7 = 게이지 오른쪽 끝(초맥시멈)
-    exams: [ { name: '1차', date: '2027-04-25', weekly_cap: 36, milestones_rev: '2026-10-26', milestones: [
+    exams: [ { name: '1차', date: '2027-04-25', weekly_cap: 36, milestones_rev: '2026-12-21', milestones: [
       { phase: 1, end: '2026-09-19', cum: 170 },
       { phase: 2, end: '2026-11-13', cum: 1420.5 },
-      { phase: 3, end: '2026-12-31', cum: 1664.5 },
-      { phase: 4, end: '2027-03-02', cum: 1956.5 },
-      { phase: 5, end: '2027-04-25', cum: 2236.5 }
+      { phase: 3, end: '2026-12-31', cum: 1672.5 },
+      { phase: 4, end: '2027-03-02', cum: 1988.5 },
+      { phase: 5, end: '2027-04-25', cum: 2268.5 }
     ] } ]
   };
   const STUDY_DENSITY_FACTOR = { 1: 0.8, 2: 1.0, 3: 1.2 };
@@ -1454,11 +1454,12 @@
     '2027-01-01','2027-02-06','2027-02-07','2027-02-08','2027-02-09','2027-03-01','2027-05-01','2027-05-03','2027-05-05','2027-05-13',
     '2027-06-06','2027-07-17','2027-07-19','2027-08-15','2027-08-16','2027-09-14','2027-09-15','2027-09-16','2027-10-03','2027-10-04','2027-10-09','2027-10-11','2027-12-25','2027-12-27'
   ]);
-  // 쉬는 날 규칙(사용자 2026-10-19 · HQ semu_master 공부일 규칙과 같은 셈): 평일 공휴일·설 이틀(전날·당일)·추석 평일 = 쉼(0h) · 그 밖의 설 연휴일 = 주말처럼
-  const SEOL_REST  = new Set(['2026-02-16','2026-02-17','2027-02-06','2027-02-07']);
-  const SEOL_STUDY = new Set(['2026-02-18','2027-02-08']);
+  // 쉬는 날 규칙(사용자 2026-12-21 · HQ semu_master 공부일 규칙과 같은 셈 · UD-2026-12-21-4): 설 이틀(전날·당일)·추석 평일 = 쉼(0h) · 그 밖의 평일 공휴일(설·추석 대체공휴일 포함)·설 연휴일 = 주말처럼
+  const SEOL_REST    = new Set(['2026-02-16','2026-02-17','2027-02-06','2027-02-07']);
+  const CHUSEOK_REST = new Set(['2026-09-24','2026-09-25','2027-09-14','2027-09-15','2027-09-16']);
   const isHoliday = d => KR_HOLIDAYS.has(dateKey(d));
-  const isRestDay = d => { const k = dateKey(d); return SEOL_REST.has(k) || (isHoliday(d) && !isWeekend(d) && !SEOL_STUDY.has(k)); };
+  const isRestDay = d => { const k = dateKey(d); return SEOL_REST.has(k) || CHUSEOK_REST.has(k); };
+  const isHolidayStudy = d => isHoliday(d) && !isWeekend(d) && !isRestDay(d);
   // 스터디 달력 농도 = min(1, (시간합 × 밀도계수) / 기준(평일4·주말·휴일8))
   function studyRatioFromKey(k){
     const s = getKey('study:' + k);
@@ -1533,7 +1534,7 @@
   // 오늘은 기준만큼 채운 비율로만 경과일에 넣는다 — 하루가 안 끝났는데 미달로 보이지 않게
   // 하루 기준(사용자 2026-10-20 · 평일 4·주말 8 = 초맥시멈 = weekly_cap) · since = 이 기준을 세운 새 루틴 시작일 — 그 전 날짜엔 소급하지 않는다
   const STUDY_PACE = { weekday: 3.5, weekend: 7, since: '2026-10-18' };  // since = 새 루틴이 든 주의 일요일(이번 주 줄과 같은 날부터)
-  const dayTarget = d => isRestDay(d) ? 0 : (isWeekend(d) || SEOL_STUDY.has(dateKey(d))) ? STUDY_PACE.weekend : STUDY_PACE.weekday;
+  const dayTarget = d => isRestDay(d) ? 0 : (isWeekend(d) || isHolidayStudy(d)) ? STUDY_PACE.weekend : STUDY_PACE.weekday;
   // 달력 달성 판정 — 기준 소급 ❌(since 전 날은 판정 안 함 · 회색)
   function studyHit(k){
     if(k < STUDY_PACE.since) return false;
